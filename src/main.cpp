@@ -15,7 +15,7 @@ static std::vector<CCRect> s_path;  // saved path
 
 static auto pathFile(GJGameLevel* level) {
     auto key = std::hash<std::string>{}(std::string(level->m_levelName));
-    return Mod::get()->getSaveDir() / (std::to_string(key) + ".path");
+    return (Mod::get()->getSaveDir() / (std::to_string(key) + ".path")).native();
 }
 
 static void savePath(GJGameLevel* level) {
