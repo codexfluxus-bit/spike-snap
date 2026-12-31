@@ -1,4 +1,5 @@
 #include <Geode/Geode.hpp>
+#include <Geode/ui/GeodeUI.hpp>
 #include <Geode/modify/GJBaseGameLayer.hpp>
 #include <Geode/modify/PlayLayer.hpp>
 #include <Geode/modify/LevelEditorLayer.hpp>
@@ -114,7 +115,8 @@ static void drawPath(LevelEditorLayer* editor) {
     if (!Mod::get()->getSettingValue<bool>("show-trail")) return;
     auto node = CCDrawNode::create();
     node->setID("spike-snap-path"_spr);
-    for (size_t i = 0; i < s_path.size(); i += 4) {
+    size_t step = std::max<int64_t>(1, Mod::get()->getSettingValue<int64_t>("draw-step"));
+    for (size_t i = 0; i < s_path.size(); i += step) {
         auto& r = s_path[i];
         CCPoint p[4] = {
             ccp(r.getMinX(), r.getMinY()), ccp(r.getMaxX(), r.getMinY()),
@@ -140,14 +142,23 @@ class $modify(LevelEditorLayer) {
 };
 
 class $modify(SnapUI, EditorUI) {
+    struct Fields {
+        CCMenu* tools = nullptr;
+        ButtonSprite* toggle = nullptr;
+        bool shown = true;
+        int64_t step = 1;
+    };
+
     bool init(LevelEditorLayer* editor) {
         if (!EditorUI::init(editor)) return false;
         loadPath(editor->m_level);
         drawPath(editor);
 
-        auto menu = CCMenu::create();
-        menu->setPosition({ 0, 0 });
         auto win = CCDirector::get()->getWinSize();
+
+        // Up / Down / Left / Right / Clear, hidden until the toggle is pressed
+        auto tools = CCMenu::create();
+        tools->setPosition({ 0, 0 });
         char const* names[5] = { "Up", "Down", "Left", "Right", "Clear" };
         for (int i = 0; i < 5; i++) {
             auto spr = ButtonSprite::create(names[i]);
@@ -155,10 +166,65 @@ class $modify(SnapUI, EditorUI) {
             auto btn = CCMenuItemSpriteExtra::create(spr, this, menu_selector(SnapUI::onSnap));
             btn->setTag(i);
             btn->setPosition({ 30.f, win.height / 2 + 50.f - i * 22.f });
-            menu->addChild(btn);
+            tools->addChild(btn);
         }
+        tools->setVisible(false);
+        this->addChild(tools, 100);
+        m_fields->tools = tools;
+
+        auto menu = CCMenu::create();
+        menu->setPosition({ 0, 0 });
+
+        auto toggle = ButtonSprite::create("Tools");
+        toggle->setScale(28.f / toggle->getContentSize().width);
+        toggle->setColor({ 130, 130, 130 });
+        auto toggleBtn = CCMenuItemSpriteExtra::create(toggle, this, menu_selector(SnapUI::onTools));
+        toggleBtn->setPosition({ win.width - 118.f, 18.f });
+        menu->addChild(toggleBtn);
+        m_fields->toggle = toggle;
+
+        auto gear = CCSprite::createWithSpriteFrameName("GJ_optionsBtn_001.png");
+        gear->setScale(24.f / gear->getContentSize().width);
+        auto gearBtn = CCMenuItemSpriteExtra::create(gear, this, menu_selector(SnapUI::onModSettings));
+        gearBtn->setPosition({ win.width / 2 + 114.f, win.height - 21.f });
+        menu->addChild(gearBtn);
+
+        auto path = ButtonSprite::create("Path");
+        path->setScale(28.f / path->getContentSize().width);
+        auto pathBtn = CCMenuItemSpriteExtra::create(path, this, menu_selector(SnapUI::onPath));
+        pathBtn->setPosition({ 22.f, 102.f });
+        menu->addChild(pathBtn);
         this->addChild(menu, 100);
+
+        m_fields->shown = Mod::get()->getSettingValue<bool>("show-trail");
+        m_fields->step = Mod::get()->getSettingValue<int64_t>("draw-step");
+        this->schedule(schedule_selector(SnapUI::refreshPath), 0.3f);
         return true;
+    }
+
+    void onTools(CCObject*) {
+        bool show = !m_fields->tools->isVisible();
+        m_fields->tools->setVisible(show);
+        m_fields->toggle->setColor(show ? ccColor3B{ 255, 255, 255 } : ccColor3B{ 130, 130, 130 });
+    }
+
+    void onModSettings(CCObject*) {
+        openSettingsPopup(Mod::get());
+    }
+
+    void onPath(CCObject*) {
+        bool show = Mod::get()->getSettingValue<bool>("show-trail");
+        Mod::get()->setSettingValue<bool>("show-trail", !show);
+    }
+
+    // redraw after the settings change
+    void refreshPath(float) {
+        bool shown = Mod::get()->getSettingValue<bool>("show-trail");
+        auto step = Mod::get()->getSettingValue<int64_t>("draw-step");
+        if (shown == m_fields->shown && step == m_fields->step) return;
+        m_fields->shown = shown;
+        m_fields->step = step;
+        drawPath(m_editorLayer);
     }
 
     void onSnap(CCObject* sender) {
