@@ -1,0 +1,14 @@
+{
+  "geode": "6.2.0",
+  "gd": { "win": "2.2091", "android": "2.2091", "mac": "2.2091", "ios": "2.2091" },
+  "id": "maker.spike-snap",
+  "name": "Spike Snap",
+  "version": "v1.0.0",
+  "developer": "maker",
+  "description": "Snap hazards to your recorded hitbox path.",
+  "settings": {
+    "gap": { "name": "Gap (units, block = 30)", "type": "float", "default": 0.1, "min": 0.01, "max": 30.0 },
+    "push-out": { "name": "Push hazards out of the path", "type": "bool", "default": true },
+    "show-trail": { "name": "Show path", "type": "bool", "default": true }
+  }
+}
