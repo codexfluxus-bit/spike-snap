@@ -96,7 +96,12 @@ static bool isHazard(GameObject* o) {
 class $modify(GJBaseGameLayer) {
     int checkCollisions(PlayerObject* player, float dt, bool ignoreDamage) {
         if (player && (player == m_player1 || player == m_player2) && !player->m_isDead)
+        {
+            int result = GJBaseGameLayer::checkCollisions(player, dt, ignoreDamage);
+            // taken after the game has pushed the player out of floors and slopes
             s_run.push_back(player->getObjectRect());
+            return result;
+        }
         return GJBaseGameLayer::checkCollisions(player, dt, ignoreDamage);
     }
 };
@@ -126,7 +131,7 @@ static void drawPath(LevelEditorLayer* editor) {
             ccp(r.getMinX(), r.getMinY()), ccp(r.getMaxX(), r.getMinY()),
             ccp(r.getMaxX(), r.getMaxY()), ccp(r.getMinX(), r.getMaxY())
         };
-        node->drawPolygon(p, 4, ccc4f(0, 0, 0, 0), 0.25f, ccc4f(0, 1, 1, 0.6f));
+        node->drawPolygon(p, 4, ccc4f(0, 0, 0, 0), 0.05f, ccc4f(0, 1, 1, 0.6f));
     }
     layer->addChild(node, 10000);
 }
@@ -148,6 +153,7 @@ class $modify(LevelEditorLayer) {
 class $modify(SnapUI, EditorUI) {
     struct Fields {
         CCMenu* tools = nullptr;
+        bool toolsOpen = false;
         ButtonSprite* toggle = nullptr;
         bool shown = true;
         int64_t step = 1;
@@ -202,12 +208,14 @@ class $modify(SnapUI, EditorUI) {
 
         m_fields->shown = Mod::get()->getSettingValue<bool>("show-trail");
         m_fields->step = Mod::get()->getSettingValue<int64_t>("draw-step");
-        this->schedule(schedule_selector(SnapUI::refreshPath), 0.3f);
+        this->schedule(schedule_selector(SnapUI::refreshPath), 0.05f);
+        this->refreshPath(0.f);
         return true;
     }
 
     void onTools(CCObject*) {
-        bool show = !m_fields->tools->isVisible();
+        bool show = !m_fields->toolsOpen;
+        m_fields->toolsOpen = show;
         m_fields->tools->setVisible(show);
         m_fields->toggle->setColor(show ? ccColor3B{ 255, 255, 255 } : ccColor3B{ 130, 130, 130 });
     }
@@ -223,6 +231,10 @@ class $modify(SnapUI, EditorUI) {
 
     // redraw after the settings change
     void refreshPath(float) {
+        // 3 is the Edit tab
+        bool edit = m_selectedMode == 3;
+        m_fields->toggle->getParent()->setVisible(edit);
+        m_fields->tools->setVisible(edit && m_fields->toolsOpen);
         bool shown = Mod::get()->getSettingValue<bool>("show-trail");
         auto step = Mod::get()->getSettingValue<int64_t>("draw-step");
         if (shown == m_fields->shown && step == m_fields->step) return;
