@@ -3,12 +3,13 @@
   "gd": { "win": "2.2091", "android": "2.2091", "mac": "2.2091", "ios": "2.2091" },
   "id": "maker.spike-snap",
   "name": "Spike Snap",
-  "version": "v1.0.0",
+  "version": "v1.1.0",
   "developer": "maker",
   "description": "Snap hazards to your recorded hitbox path.",
   "settings": {
     "gap": { "name": "Gap (units, block = 30)", "type": "float", "default": 0.1, "min": 0.01, "max": 30.0 },
     "push-out": { "name": "Push hazards out of the path", "type": "bool", "default": true },
-    "show-trail": { "name": "Show path", "type": "bool", "default": true }
+    "show-trail": { "name": "Show path", "type": "bool", "default": true },
+    "draw-step": { "name": "Draw every Nth step (1 = all 240 per second)", "type": "int", "default": 1, "min": 1, "max": 8 }
   }
 }
