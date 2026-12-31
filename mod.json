@@ -3,7 +3,7 @@
   "gd": { "win": "2.2091", "android": "2.2091", "mac": "2.2091", "ios": "2.2091" },
   "id": "maker.spike-snap",
   "name": "Spike Snap",
-  "version": "v1.1.1",
+  "version": "v1.1.2",
   "developer": "maker",
   "description": "Snap hazards to your recorded hitbox path.",
   "settings": {
