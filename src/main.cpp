@@ -5,6 +5,7 @@
 #include <Geode/modify/LevelEditorLayer.hpp>
 #include <Geode/modify/EditorUI.hpp>
 #include <algorithm>
+#include <cmath>
 #include <filesystem>
 #include <fstream>
 #include <vector>
@@ -74,7 +75,10 @@ static float exitDistance(CCRect const& a, int d, float gap) {
                        : d == 1 ? s.getMaxY() - r.getMinY() + gap
                        : d == 2 ? s.getMaxX() - r.getMinX() + gap
                        : r.getMaxX() + gap - s.getMinX();
-            if (need > 0.001f) {
+            // float step at this coordinate: smaller moves would be lost
+            float coord = std::abs(d < 2 ? s.getMinY() : s.getMinX());
+            float eps = std::max(0.0001f, coord * 2.4e-7f);
+            if (need > eps) {
                 moved += need;
                 again = true;
                 break;
@@ -243,7 +247,7 @@ class $modify(SnapUI, EditorUI) {
         for (auto& r : s_path) {
             if (!inLane(a, r, d, gap)) continue;
             float c = contact(a, r, d, gap);
-            if (c >= -0.001f && (best < 0 || c < best)) best = c;
+            if (c >= -0.0005f && (best < 0 || c < best)) best = std::max(c, 0.f);
         }
         if (best > 0) EditorUI::moveObject(obj, dirVec(d) * best);
     }
